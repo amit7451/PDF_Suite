@@ -1,0 +1,38 @@
+
+
+--- Page 1 ---
+
+Department of Computer Science & Engineering (AI & ML)
+Lab-1
+Write the following details:
+• number of cores.
+• number of logical processors.
+• number of processes on startup.
+• number of processes after opening two applications.
+• number of processes after closing two applications.
+• any two sample processes details like pid, status, affinity and priority.
+• Mention the Configuration of your PC/Laptop/Mobile Phone.
+Program 1:
+1. Write a C program that creates a child process using fork().
+2. Print:
+o Process ID (PID)
+o Parent Process ID (PPID)
+3. Observe how PID and PPID differ for parent and child.
+Program 2
+1. Create a child process using fork ().
+2. Make the parent process wait until the child finishes execution.
+3. Print messages showing execution order.
+Program 3
+1. Open a file sample.txt.
+2. Read and display its contents on the screen.
+Final Exercise using NANO
+
+--- Page 2 ---
+
+Department of Computer Science & Engineering (AI & ML)
+1. Open practice.txt in Nano.
+2. Write 5 lines.
+3. Select 2 lines and copy them.
+4. Paste them at bottom.
+5. Replace a word.
+6. Save and exit.

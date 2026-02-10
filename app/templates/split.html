@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Split PDF - PDF Suite{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>✂️ Split PDF</h1>
+    <p style="color: #666; margin-bottom: 30px;">
+        Split PDF into separate pages or extract specific pages.
+    </p>
+
+    <div class="form-group">
+        <label>Split Mode:</label>
+        <select id="splitMode" class="form-control">
+            <option value="all">Split into all individual pages</option>
+            <option value="count">Split by page count</option>
+            <option value="extract">Extract specific pages</option>
+        </select>
+    </div>
+
+    <!-- All pages mode -->
+    <form id="splitAllForm" class="split-form" enctype="multipart/form-data">
+        <div class="upload-area" id="uploadArea1">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop a PDF file here or click to browse</p>
+            <label for="file1" class="file-label">Choose File</label>
+            <input type="file" id="file1" name="file" accept=".pdf" required>
+        </div>
+        <button type="submit" class="btn">Split into All Pages</button>
+    </form>
+
+    <!-- Split by count mode -->
+    <form id="splitCountForm" class="split-form" enctype="multipart/form-data" style="display: none;">
+        <div class="upload-area" id="uploadArea2">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop a PDF file here or click to browse</p>
+            <label for="file2" class="file-label">Choose File</label>
+            <input type="file" id="file2" name="file" accept=".pdf" required>
+        </div>
+        <div class="form-group">
+            <label for="pagesPerSplit">Pages per split:</label>
+            <input type="number" id="pagesPerSplit" name="pages_per_split" min="1" value="5" required>
+        </div>
+        <button type="submit" class="btn">Split by Count</button>
+    </form>
+
+    <!-- Extract pages mode -->
+    <form id="extractForm" class="split-form" enctype="multipart/form-data" style="display: none;">
+        <div class="upload-area" id="uploadArea3">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop a PDF file here or click to browse</p>
+            <label for="file3" class="file-label">Choose File</label>
+            <input type="file" id="file3" name="file" accept=".pdf" required>
+        </div>
+        <div class="form-group">
+            <label for="pageNumbers">Page numbers (e.g., 1,3,5-7):</label>
+            <input type="text" id="pageNumbers" name="page_numbers" placeholder="1,3,5-7" required>
+        </div>
+        <button type="submit" class="btn">Extract Pages</button>
+    </form>
+
+    <div class="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 15px;">Processing PDF...</p>
+    </div>
+
+    <div class="result"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const splitMode = document.getElementById('splitMode');
+    const forms = document.querySelectorAll('.split-form');
+
+    splitMode.addEventListener('change', function() {
+        forms.forEach(form => form.style.display = 'none');
+        
+        if (this.value === 'all') {
+            document.getElementById('splitAllForm').style.display = 'block';
+        } else if (this.value === 'count') {
+            document.getElementById('splitCountForm').style.display = 'block';
+        } else if (this.value === 'extract') {
+            document.getElementById('extractForm').style.display = 'block';
+        }
+    });
+
+    // Setup drag and drop for all upload areas
+    setupDragDrop(document.getElementById('uploadArea1'), document.getElementById('file1'));
+    setupDragDrop(document.getElementById('uploadArea2'), document.getElementById('file2'));
+    setupDragDrop(document.getElementById('uploadArea3'), document.getElementById('file3'));
+
+    // Split all pages
+    document.getElementById('splitAllForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        await submitForm('/split/all-pages', formData);
+    });
+
+    // Split by count
+    document.getElementById('splitCountForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        await submitForm('/split/by-count', formData);
+    });
+
+    // Extract pages
+    document.getElementById('extractForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        await submitForm('/split/extract-pages', formData);
+    });
+
+    async function submitForm(url, formData) {
+        showLoading();
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showDownload(data.download_url, data.filename, data.message);
+            } else {
+                showResult(data.detail || 'Error processing PDF', true);
+            }
+        } catch (error) {
+            showResult('Error: ' + error.message, true);
+        }
+    }
+</script>
+{% endblock %}

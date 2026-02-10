@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Rotate PDF - PDF Suite{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🔃 Rotate PDF</h1>
+    <p style="color: #666; margin-bottom: 30px;">
+        Rotate PDF pages by 90°, 180°, or 270°.
+    </p>
+
+    <form id="rotateForm" enctype="multipart/form-data">
+        <div class="upload-area" id="uploadArea">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop a PDF file here or click to browse</p>
+            <label for="file" class="file-label">Choose File</label>
+            <input type="file" id="file" name="file" accept=".pdf" required>
+        </div>
+
+        <div class="form-group">
+            <label for="angle">Rotation Angle:</label>
+            <select id="angle" name="angle" required>
+                <option value="90">90° Clockwise</option>
+                <option value="180">180°</option>
+                <option value="270">270° Clockwise (90° Counter-clockwise)</option>
+                <option value="-90">90° Counter-clockwise</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>
+                <input type="checkbox" id="allPages" checked>
+                Rotate all pages
+            </label>
+        </div>
+
+        <div id="pageRangeGroup" class="form-group" style="display: none;">
+            <label for="startPage">Start Page:</label>
+            <input type="number" id="startPage" name="start_page" min="1" value="1">
+            
+            <label for="endPage" style="margin-top: 10px;">End Page (leave empty for last page):</label>
+            <input type="number" id="endPage" name="end_page" min="1" placeholder="Last page">
+        </div>
+
+        <button type="submit" class="btn">Rotate PDF</button>
+    </form>
+
+    <div class="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 15px;">Rotating PDF...</p>
+    </div>
+
+    <div class="result"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const rotateForm = document.getElementById('rotateForm');
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('file');
+    const allPagesCheckbox = document.getElementById('allPages');
+    const pageRangeGroup = document.getElementById('pageRangeGroup');
+
+    setupDragDrop(uploadArea, fileInput);
+
+    allPagesCheckbox.addEventListener('change', function() {
+        pageRangeGroup.style.display = this.checked ? 'none' : 'block';
+    });
+
+    rotateForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        const angle = formData.get('angle');
+        
+        showLoading();
+
+        try {
+            let url = '/rotate/all-pages';
+            
+            if (!allPagesCheckbox.checked) {
+                url = '/rotate/page-range';
+                const startPage = formData.get('start_page') || '1';
+                const endPage = formData.get('end_page') || '';
+                
+                formData.set('start_page', startPage);
+                if (endPage) {
+                    formData.set('end_page', endPage);
+                }
+            }
+
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showDownload(data.download_url, data.filename, data.message);
+            } else {
+                showResult(data.detail || 'Error rotating PDF', true);
+            }
+        } catch (error) {
+            showResult('Error: ' + error.message, true);
+        }
+    });
+</script>
+{% endblock %}

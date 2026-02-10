@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  pdf_suite:
+    build: .
+    container_name: pdf_suite_app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./storage:/app/storage
+      - ./app:/app/app
+    environment:
+      - DEBUG=True
+      - HOST=0.0.0.0
+      - PORT=8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

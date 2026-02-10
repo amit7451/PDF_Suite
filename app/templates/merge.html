@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Merge PDFs - PDF Suite{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>📑 Merge PDFs</h1>
+    <p style="color: #666; margin-bottom: 30px;">
+        Upload multiple PDF files to combine them into a single document.
+    </p>
+
+    <form id="mergeForm" enctype="multipart/form-data">
+        <div class="upload-area" id="uploadArea">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop PDF files here or click to browse</p>
+            <label for="files" class="file-label">Choose Files</label>
+            <input type="file" id="files" name="files" multiple accept=".pdf" required>
+        </div>
+
+        <div id="fileList" class="file-list"></div>
+
+        <button type="submit" class="btn" id="mergeBtn">Merge PDFs</button>
+    </form>
+
+    <div class="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 15px;">Merging PDFs...</p>
+    </div>
+
+    <div class="result"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const fileInput = document.getElementById('files');
+    const fileList = document.getElementById('fileList');
+    const mergeForm = document.getElementById('mergeForm');
+    const uploadArea = document.getElementById('uploadArea');
+    
+    let selectedFiles = [];
+
+    // Setup drag and drop
+    setupDragDrop(uploadArea, fileInput);
+
+    fileInput.addEventListener('change', function() {
+        selectedFiles = Array.from(this.files);
+        displayFileList();
+    });
+
+    function displayFileList() {
+        if (selectedFiles.length === 0) {
+            fileList.innerHTML = '';
+            return;
+        }
+
+        fileList.innerHTML = '<h3>Selected Files:</h3>';
+        selectedFiles.forEach((file, index) => {
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            fileItem.innerHTML = `
+                <span>${index + 1}. ${file.name}</span>
+                <button type="button" class="remove-btn" onclick="removeFile(${index})">Remove</button>
+            `;
+            fileList.appendChild(fileItem);
+        });
+    }
+
+    function removeFile(index) {
+        selectedFiles.splice(index, 1);
+        updateFileInput();
+        displayFileList();
+    }
+
+    function updateFileInput() {
+        const dt = new DataTransfer();
+        selectedFiles.forEach(file => dt.items.add(file));
+        fileInput.files = dt.files;
+    }
+
+    mergeForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        if (selectedFiles.length < 2) {
+            showResult('Please select at least 2 PDF files to merge', true);
+            return;
+        }
+
+        const formData = new FormData();
+        selectedFiles.forEach(file => {
+            formData.append('files', file);
+        });
+
+        showLoading();
+
+        try {
+            const response = await fetch('/merge/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showDownload(data.download_url, data.filename, data.message);
+            } else {
+                showResult(data.detail || 'Error merging PDFs', true);
+            }
+        } catch (error) {
+            showResult('Error: ' + error.message, true);
+        }
+    });
+</script>
+{% endblock %}

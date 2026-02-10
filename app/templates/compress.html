@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Compress PDF - PDF Suite{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🗜️ Compress PDF</h1>
+    <p style="color: #666; margin-bottom: 30px;">
+        Reduce PDF file size while maintaining quality.
+    </p>
+
+    <form id="compressForm" enctype="multipart/form-data">
+        <div class="upload-area" id="uploadArea">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop a PDF file here or click to browse</p>
+            <label for="file" class="file-label">Choose File</label>
+            <input type="file" id="file" name="file" accept=".pdf" required>
+        </div>
+
+        <div class="form-group">
+            <label for="compressionLevel">Compression Level:</label>
+            <select id="compressionLevel" name="compression_level" required>
+                <option value="low">Low (better quality, larger size)</option>
+                <option value="medium" selected>Medium (balanced)</option>
+                <option value="high">High (smaller size, lower quality)</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn">Compress PDF</button>
+    </form>
+
+    <div class="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 15px;">Compressing PDF...</p>
+    </div>
+
+    <div class="result"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const compressForm = document.getElementById('compressForm');
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('file');
+
+    setupDragDrop(uploadArea, fileInput);
+
+    compressForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        showLoading();
+
+        try {
+            const response = await fetch('/compress/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                const stats = data.stats;
+                const message = `
+                    ${data.message}<br>
+                    <strong>Original:</strong> ${stats.original_size_mb} MB<br>
+                    <strong>Compressed:</strong> ${stats.compressed_size_mb} MB<br>
+                    <strong>Saved:</strong> ${stats.reduction_percent}%
+                `;
+                
+                hideLoading();
+                const resultDiv = document.querySelector('.result');
+                resultDiv.innerHTML = `
+                    <p>${message}</p>
+                    <a href="${data.download_url}" class="download-link" download="${data.filename}">
+                        ⬇️ Download ${data.filename}
+                    </a>
+                `;
+                resultDiv.classList.add('show');
+                resultDiv.classList.remove('error');
+            } else {
+                showResult(data.detail || 'Error compressing PDF', true);
+            }
+        } catch (error) {
+            showResult('Error: ' + error.message, true);
+        }
+    });
+</script>
+{% endblock %}

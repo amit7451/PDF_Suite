@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Extract Text - PDF Suite{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>📝 Extract Text from PDF</h1>
+    <p style="color: #666; margin-bottom: 30px;">
+        Extract text content from PDF documents.
+    </p>
+
+    <form id="extractForm" enctype="multipart/form-data">
+        <div class="upload-area" id="uploadArea">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop a PDF file here or click to browse</p>
+            <label for="file" class="file-label">Choose File</label>
+            <input type="file" id="file" name="file" accept=".pdf" required>
+        </div>
+
+        <button type="submit" class="btn">Extract Text</button>
+        <button type="button" class="btn" onclick="extractMetadata()" style="background: #28a745;">Get Metadata</button>
+    </form>
+
+    <div class="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 15px;">Extracting text...</p>
+    </div>
+
+    <div class="result"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const extractForm = document.getElementById('extractForm');
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('file');
+
+    setupDragDrop(uploadArea, fileInput);
+
+    extractForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        showLoading();
+
+        try {
+            const response = await fetch('/extract/text', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showDownload(data.download_url, data.filename, data.message);
+            } else {
+                showResult(data.detail || 'Error extracting text', true);
+            }
+        } catch (error) {
+            showResult('Error: ' + error.message, true);
+        }
+    });
+
+    async function extractMetadata() {
+        const file = fileInput.files[0];
+        if (!file) {
+            showResult('Please select a PDF file first', true);
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        showLoading();
+
+        try {
+            const response = await fetch('/extract/metadata', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                const metadata = data.metadata;
+                let metadataHtml = '<h3>PDF Metadata:</h3><div style="text-align: left;">';
+                metadataHtml += `<p><strong>Pages:</strong> ${metadata.num_pages}</p>`;
+                metadataHtml += `<p><strong>Encrypted:</strong> ${metadata.encrypted ? 'Yes' : 'No'}</p>`;
+                
+                if (metadata.title) metadataHtml += `<p><strong>Title:</strong> ${metadata.title}</p>`;
+                if (metadata.author) metadataHtml += `<p><strong>Author:</strong> ${metadata.author}</p>`;
+                if (metadata.subject) metadataHtml += `<p><strong>Subject:</strong> ${metadata.subject}</p>`;
+                if (metadata.creator) metadataHtml += `<p><strong>Creator:</strong> ${metadata.creator}</p>`;
+                
+                metadataHtml += '</div>';
+
+                hideLoading();
+                const resultDiv = document.querySelector('.result');
+                resultDiv.innerHTML = metadataHtml;
+                resultDiv.classList.add('show');
+                resultDiv.classList.remove('error');
+            } else {
+                showResult(data.detail || 'Error extracting metadata', true);
+            }
+        } catch (error) {
+            showResult('Error: ' + error.message, true);
+        }
+    }
+</script>
+{% endblock %}

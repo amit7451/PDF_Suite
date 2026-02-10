@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Convert - PDF Suite{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🔄 Convert Files</h1>
+    <p style="color: #666; margin-bottom: 30px;">
+        Convert PDF to images or Word, and images to PDF.
+    </p>
+
+    <div class="form-group">
+        <label>Conversion Type:</label>
+        <select id="conversionMode" class="form-control">
+            <option value="pdf-to-images">PDF to Images (JPG/PNG)</option>
+            <option value="images-to-pdf">Images to PDF</option>
+            <option value="pdf-to-word">PDF to Word (Basic)</option>
+        </select>
+    </div>
+
+    <!-- PDF to Images -->
+    <form id="pdfToImagesForm" class="convert-form" enctype="multipart/form-data">
+        <div class="upload-area" id="uploadArea1">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop a PDF file here</p>
+            <label for="file1" class="file-label">Choose File</label>
+            <input type="file" id="file1" name="file" accept=".pdf" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="outputFormat">Output Format:</label>
+            <select id="outputFormat" name="output_format">
+                <option value="jpg">JPG</option>
+                <option value="png">PNG</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="dpi">DPI (Resolution):</label>
+            <input type="number" id="dpi" name="dpi" min="72" max="600" value="200">
+        </div>
+
+        <button type="submit" class="btn">Convert to Images</button>
+    </form>
+
+    <!-- Images to PDF -->
+    <form id="imagesToPdfForm" class="convert-form" enctype="multipart/form-data" style="display: none;">
+        <div class="upload-area" id="uploadArea2">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop image files here</p>
+            <label for="files" class="file-label">Choose Files</label>
+            <input type="file" id="files" name="files" multiple accept=".jpg,.jpeg,.png" required>
+        </div>
+
+        <div id="imageList" class="file-list"></div>
+
+        <button type="submit" class="btn">Convert to PDF</button>
+    </form>
+
+    <!-- PDF to Word -->
+    <form id="pdfToWordForm" class="convert-form" enctype="multipart/form-data" style="display: none;">
+        <div class="upload-area" id="uploadArea3">
+            <p style="font-size: 24px; margin-bottom: 10px;">📁</p>
+            <p>Drag and drop a PDF file here</p>
+            <label for="file3" class="file-label">Choose File</label>
+            <input type="file" id="file3" name="file" accept=".pdf" required>
+        </div>
+
+        <p style="color: #ff9800; padding: 15px; background: #fff3cd; border-radius: 5px; margin: 15px 0;">
+            ⚠️ Note: This is a basic conversion that extracts text. 
+            Complex formatting may not be preserved perfectly.
+        </p>
+
+        <button type="submit" class="btn">Convert to Word</button>
+    </form>
+
+    <div class="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 15px;">Converting...</p>
+    </div>
+
+    <div class="result"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const conversionMode = document.getElementById('conversionMode');
+    const forms = document.querySelectorAll('.convert-form');
+    const filesInput = document.getElementById('files');
+    const imageList = document.getElementById('imageList');
+    
+    let selectedImages = [];
+
+    conversionMode.addEventListener('change', function() {
+        forms.forEach(form => form.style.display = 'none');
+        
+        if (this.value === 'pdf-to-images') {
+            document.getElementById('pdfToImagesForm').style.display = 'block';
+        } else if (this.value === 'images-to-pdf') {
+            document.getElementById('imagesToPdfForm').style.display = 'block';
+        } else if (this.value === 'pdf-to-word') {
+            document.getElementById('pdfToWordForm').style.display = 'block';
+        }
+    });
+
+    // Setup drag and drop
+    setupDragDrop(document.getElementById('uploadArea1'), document.getElementById('file1'));
+    setupDragDrop(document.getElementById('uploadArea2'), filesInput);
+    setupDragDrop(document.getElementById('uploadArea3'), document.getElementById('file3'));
+
+    // Images selection
+    filesInput.addEventListener('change', function() {
+        selectedImages = Array.from(this.files);
+        displayImageList();
+    });
+
+    function displayImageList() {
+        if (selectedImages.length === 0) {
+            imageList.innerHTML = '';
+            return;
+        }
+
+        imageList.innerHTML = '<h3>Selected Images:</h3>';
+        selectedImages.forEach((file, index) => {
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            fileItem.innerHTML = `<span>${index + 1}. ${file.name}</span>`;
+            imageList.appendChild(fileItem);
+        });
+    }
+
+    // PDF to Images
+    document.getElementById('pdfToImagesForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        await submitForm('/convert/pdf-to-images', formData);
+    });
+
+    // Images to PDF
+    document.getElementById('imagesToPdfForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData();
+        selectedImages.forEach(file => formData.append('files', file));
+        await submitForm('/convert/images-to-pdf', formData);
+    });
+
+    // PDF to Word
+    document.getElementById('pdfToWordForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        await submitForm('/convert/pdf-to-word', formData);
+    });
+
+    async function submitForm(url, formData) {
+        showLoading();
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showDownload(data.download_url, data.filename, data.message);
+            } else {
+                showResult(data.detail || 'Error converting file', true);
+            }
+        } catch (error) {
+            showResult('Error: ' + error.message, true);
+        }
+    }
+</script>
+{% endblock %}

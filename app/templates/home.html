@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}PDF Suite - Home{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🎯 PDF Suite - All Tools</h1>
+    <p style="margin-bottom: 30px; color: #666;">
+        Professional PDF manipulation tools - all in one place. Choose a tool below to get started.
+    </p>
+
+    <div class="tools-grid">
+        <div class="tool-card">
+            <div class="tool-icon">📑</div>
+            <h3>Merge PDFs</h3>
+            <p>Combine multiple PDF files into a single document</p>
+            <a href="/merge/" class="tool-link">Use Tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">✂️</div>
+            <h3>Split PDF</h3>
+            <p>Split PDF into separate pages or extract specific pages</p>
+            <a href="/split/" class="tool-link">Use Tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">🗜️</div>
+            <h3>Compress PDF</h3>
+            <p>Reduce PDF file size while maintaining quality</p>
+            <a href="/compress/" class="tool-link">Use Tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">🔄</div>
+            <h3>Convert</h3>
+            <p>Convert PDF to images, Word, or images to PDF</p>
+            <a href="/convert/" class="tool-link">Use Tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">🔃</div>
+            <h3>Rotate PDF</h3>
+            <p>Rotate PDF pages 90°, 180°, or 270°</p>
+            <a href="/rotate/" class="tool-link">Use Tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">📝</div>
+            <h3>Extract Text</h3>
+            <p>Extract text content from PDF documents</p>
+            <a href="/extract/" class="tool-link">Use Tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">🔒</div>
+            <h3>Protect PDF</h3>
+            <p>Add password protection or remove encryption</p>
+            <a href="/protect/" class="tool-link">Use Tool →</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .tools-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 25px;
+        margin-top: 30px;
+    }
+
+    .tool-card {
+        background: linear-gradient(135deg, #f8f9ff 0%, #e8ebff 100%);
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+        transition: all 0.3s;
+        border: 2px solid transparent;
+    }
+
+    .tool-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        border-color: #667eea;
+    }
+
+    .tool-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+    }
+
+    .tool-card h3 {
+        color: #667eea;
+        margin-bottom: 10px;
+        font-size: 20px;
+    }
+
+    .tool-card p {
+        color: #666;
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 20px;
+    }
+
+    .tool-link {
+        display: inline-block;
+        padding: 10px 25px;
+        background: #667eea;
+        color: white;
+        text-decoration: none;
+        border-radius: 5px;
+        font-weight: 500;
+        transition: background 0.3s;
+    }
+
+    .tool-link:hover {
+        background: #764ba2;
+    }
+</style>
+{% endblock %}
